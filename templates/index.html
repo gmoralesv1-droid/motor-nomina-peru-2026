@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Motor de Nómina Peruano 2026 - Entregables Finales</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 p-6">
+    <div class="max-w-7xl mx-auto space-y-6">
+        <header class="bg-indigo-800 text-white p-6 rounded-xl shadow flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold">Sistema Integral de Nómina Peruano 2026 (SUNAT / SBS)</h1>
+                <p class="text-indigo-200 text-sm">UIT: S/ 5,500 | RMV Oct-Dic: S/ 1,230 | PDT PLAME v4.7</p>
+            </div>
+        </header>
+
+        <!-- PROCESAR PLANILLA DEL MES -->
+        <div class="bg-white p-6 rounded-xl shadow">
+            <h2 class="text-lg font-bold text-slate-700 mb-3">1. Procesar Cálculo Mensual de Planilla</h2>
+            <form action="/procesar-planilla" method="post" class="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+                <div>
+                    <label class="block text-xs font-semibold">Mes de Proceso</label>
+                    <select name="mes" class="w-full border rounded p-2">
+                        <option value="9" {% if mes == 9 %}selected{% endif %}>Setiembre (RMV 1,130)</option>
+                        <option value="10" {% if mes == 10 %}selected{% endif %}>Octubre (RMV 1,230)</option>
+                        <option value="11" {% if mes == 11 %}selected{% endif %}>Noviembre (RMV 1,230)</option>
+                        <option value="12" {% if mes == 12 %}selected{% endif %}>Diciembre (Ajuste 5ta)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold">Horas Extras (Promedio)</label>
+                    <input type="number" step="0.5" name="horas_extras" value="4" class="w-full border rounded p-2">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold">Bono Extraordinario (S/)</label>
+                    <input type="number" step="0.01" name="bono_extra" value="500" class="w-full border rounded p-2">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold">Días de Falta</label>
+                    <input type="number" name="faltas" value="0" class="w-full border rounded p-2">
+                </div>
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-4 rounded">
+                    Calcular Planilla Mes {{ mes }}
+                </button>
+            </form>
+        </div>
+
+        <!-- PANEL DE ENTREGABLES MASIVOS (BLOQUES 2, 3 Y 4) -->
+        {% if boletas %}
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Bloque 2 -->
+            <div class="bg-white p-5 rounded-xl shadow border-t-4 border-emerald-600 space-y-2">
+                <h3 class="font-bold text-emerald-800">2. Entregables Legales y Tributarios</h3>
+                <a href="/exportar/plame/{{ mes }}" class="block text-center bg-emerald-600 text-white py-2 rounded text-sm font-semibold hover:bg-emerald-700">Descargar ZIP PLAME (.rem, .jor, .snl)</a>
+                <a href="/exportar/afpnet/{{ mes }}" class="block text-center bg-emerald-100 text-emerald-900 py-2 rounded text-sm font-semibold hover:bg-emerald-200">Archivo Declaración AFPnet (.xlsx)</a>
+                <a href="/exportar/asistencia/{{ mes }}" class="block text-center bg-emerald-100 text-emerald-900 py-2 rounded text-sm font-semibold hover:bg-emerald-200">Control de Asistencia SUNAFIL (.xlsx)</a>
+            </div>
+
+            <!-- Bloque 3 -->
+            <div class="bg-white p-5 rounded-xl shadow border-t-4 border-amber-600 space-y-2">
+                <h3 class="font-bold text-amber-800">3. Entregables Financieros y Bancarios</h3>
+                <a href="/exportar/banco/{{ mes }}" class="block text-center bg-amber-600 text-white py-2 rounded text-sm font-semibold hover:bg-amber-700">TXT Pago Masivo Haberes (BCP/BBVA)</a>
+                <a href="/exportar/contabilidad/{{ mes }}" class="block text-center bg-amber-100 text-amber-900 py-2 rounded text-sm font-semibold hover:bg-amber-200">Asiento Contable PCGE ERP (.xlsx)</a>
+            </div>
+
+            <!-- Bloque 4 -->
+            <div class="bg-white p-5 rounded-xl shadow border-t-4 border-purple-600 space-y-2">
+                <h3 class="font-bold text-purple-800">4. Gestión y Control Interno</h3>
+                <a href="/exportar/gerencial/{{ mes }}" class="block text-center bg-purple-600 text-white py-2 rounded text-sm font-semibold hover:bg-purple-700">Libro Excel: Sábana + Provisiones + KPIs</a>
+                <p class="text-xs text-slate-500">Incluye rotación, ausentismo, costo por área y provisiones CTS/Grati/Vacaciones.</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- TABLA DE TRABAJADORES Y ENTREGABLES PDF (BLOQUE 1) -->
+        <div class="bg-white p-6 rounded-xl shadow overflow-x-auto">
+            <h2 class="text-lg font-bold text-slate-700 mb-3">1. Entregables Individuales para el Trabajador (PDF)</h2>
+            <table class="w-full text-sm text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-200 text-slate-700">
+                        <th class="p-2">DNI</th>
+                        <th class="p-2">Trabajador</th>
+                        <th class="p-2">Área / Régimen</th>
+                        <th class="p-2">Neto a Pagar</th>
+                        <th class="p-2">Documentos PDF Descargables</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in boletas %}
+                    <tr class="border-b hover:bg-slate-50">
+                        <td class="p-2 font-mono">{{ b.trabajador.dni }}</td>
+                        <td class="p-2 font-semibold">{{ b.trabajador.nombres }}</td>
+                        <td class="p-2">{{ b.trabajador.area }} ({{ b.trabajador.regimen }})</td>
+                        <td class="p-2 font-bold text-indigo-700">S/ {{ "%.2f"|format(b.neto_pagar) }}</td>
+                        <td class="p-2 space-x-1">
+                            <a href="/pdf/boleta/{{ b.id }}" target="_blank" class="bg-blue-600 text-white px-2 py-1 rounded text-xs">Boleta</a>
+                            <a href="/pdf/certificado-5ta/{{ b.trabajador.id }}" target="_blank" class="bg-slate-700 text-white px-2 py-1 rounded text-xs">Cert. 5ta</a>
+                            <a href="/pdf/liquidacion/{{ b.trabajador.id }}?mes={{ mes }}" target="_blank" class="bg-rose-600 text-white px-2 py-1 rounded text-xs">Liquidación</a>
+                            <a href="/pdf/certificado-trabajo/{{ b.trabajador.id }}" target="_blank" class="bg-teal-600 text-white px-2 py-1 rounded text-xs">Cert. Trabajo</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- FORMULARIO PARA REGISTRAR NUEVOS TRABAJADORES -->
+        <div class="bg-white p-6 rounded-xl shadow">
+            <h2 class="text-lg font-bold text-slate-700 mb-3">Registrar Nuevo Trabajador en Padrón</h2>
+            <form action="/agregar-trabajador" method="post" class="grid grid-cols-1 md:grid-cols-4 gap-3 text-sm">
+                <input type="text" name="dni" placeholder="DNI (8 dígitos)" required class="border rounded p-2">
+                <input type="text" name="nombres" placeholder="Apellidos y Nombres" required class="border rounded p-2">
+                <input type="text" name="cargo" placeholder="Cargo" required class="border rounded p-2">
+                <input type="text" name="area" placeholder="Área (ej. Ventas)" required class="border rounded p-2">
+                <input type="number" step="0.01" name="sueldo_basico" placeholder="Sueldo Básico (S/)" required class="border rounded p-2">
+                <select name="regimen" class="border rounded p-2">
+                    <option value="AFP">AFP</option>
+                    <option value="ONP">ONP</option>
+                </select>
+                <select name="afp" class="border rounded p-2">
+                    <option value="INTEGRA">AFP Integra</option>
+                    <option value="PROFUTURO">Profuturo AFP</option>
+                    <option value="PRIMA">Prima AFP</option>
+                    <option value="HABITAT">AFP Habitat</option>
+                </select>
+                <button type="submit" class="bg-slate-800 text-white font-semibold rounded p-2 hover:bg-slate-900">
+                    + Agregar Trabajador
+                </button>
+            </form>
+        </div>
+    </div>
+</body>
+</html>
